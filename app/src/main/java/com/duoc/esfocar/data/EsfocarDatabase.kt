@@ -64,6 +64,10 @@ abstract class EsfocarDatabase : RoomDatabase() {
                         arrayOf(usuario.correo, usuario.nombre, usuario.cargo, usuario.hashContrasena, usuario.sal)
                     )
                 }
+                db.execSQL(
+                    "INSERT OR IGNORE INTO evaluaciones (id, aspirante, rubricaId, rubricaTitulo, nota, observaciones, fotoRuta, fecha) VALUES (1, 'Aspirante González', 'rubrica_tiro', 'Instrucción de Tiro Polígono', 6.5, 'Excelente postura táctica y manejo seguro del armamento reglamentario. Mantener disciplina de respiración.', NULL, ?)",
+                    arrayOf(System.currentTimeMillis() - 86400000L)
+                )
             }
         }
 

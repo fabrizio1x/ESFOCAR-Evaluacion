@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -82,7 +82,7 @@ fun RegisterScreen(
             )
 
             Text(
-                text = "Registro de Docente / Instructor",
+                text = "Registro Institucional ESFOCAR",
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -215,51 +215,40 @@ fun RegisterScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
+                    Text(
+                        text = "Seleccionar rol institucional:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Medium
+                    )
+
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.clickable { viewModel.seleccionarDocente() }
-                        ) {
-                            Checkbox(
-                                checked = !viewModel.esInstructor,
-                                onCheckedChange = { viewModel.seleccionarDocente() },
-                                colors = CheckboxDefaults.colors(
-                                    checkedColor = MaterialTheme.colorScheme.primary
+                        listOf("Docente", "Instructor", "Estudiante").forEach { rol ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.clickable { viewModel.seleccionarRol(rol) }
+                            ) {
+                                RadioButton(
+                                    selected = viewModel.cargoSeleccionado == rol,
+                                    onClick = { viewModel.seleccionarRol(rol) },
+                                    colors = RadioButtonDefaults.colors(
+                                        selectedColor = MaterialTheme.colorScheme.primary
+                                    )
                                 )
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Rol Docente",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (!viewModel.esInstructor) FontWeight.SemiBold else FontWeight.Normal,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.clickable { viewModel.seleccionarInstructor() }
-                        ) {
-                            Checkbox(
-                                checked = viewModel.esInstructor,
-                                onCheckedChange = { viewModel.seleccionarInstructor() },
-                                colors = CheckboxDefaults.colors(
-                                    checkedColor = MaterialTheme.colorScheme.primary
+                                Spacer(modifier = Modifier.width(2.dp))
+                                Text(
+                                    text = rol,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = if (viewModel.cargoSeleccionado == rol) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Rol Instructor",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (viewModel.esInstructor) FontWeight.SemiBold else FontWeight.Normal,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+                            }
                         }
                     }
 
@@ -304,7 +293,7 @@ fun RegisterScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "Registro exclusivo para personal docente e instructores de ESFOCAR",
+                text = "Registro oficial para personal docente, instructores y aspirantes de ESFOCAR",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline,
                 textAlign = TextAlign.Center

@@ -62,6 +62,24 @@ class RegisterViewModelTest {
     }
 
     @Test
+    fun registraEstudianteCuandoSeSeleccionaElRol() = runBlocking {
+        val registro = RegisterViewModel(repository)
+        completarFormulario(registro, "aspirante.soto@esfocar.cl")
+        registro.seleccionarEstudiante()
+        assertEquals("Estudiante", registro.cargoSeleccionado)
+        val usuario = registro.registrar()
+        assertNotNull(usuario)
+        assertEquals("Estudiante", usuario!!.cargo)
+
+        val login = LoginViewModel(repository)
+        login.onCorreoChange("aspirante.soto@esfocar.cl")
+        login.onContrasenaChange("clave2026")
+        val logueado = login.iniciarSesion()
+        assertNotNull(logueado)
+        assertEquals("Estudiante", logueado!!.cargo)
+    }
+
+    @Test
     fun noPermiteCorreoRepetido() = runBlocking {
         val registro = RegisterViewModel(repository)
         completarFormulario(registro, "docente@esfocar.cl")

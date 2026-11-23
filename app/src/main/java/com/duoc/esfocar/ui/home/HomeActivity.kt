@@ -51,6 +51,11 @@ import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Schedule
+import com.duoc.esfocar.ui.comunicados.ComunicadosScreen
+import com.duoc.esfocar.ui.theme.Aprobado
+import com.duoc.esfocar.ui.theme.Pendiente
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -160,6 +165,7 @@ class HomeActivity : ComponentActivity() {
 enum class HomeTab(val titulo: String, val icon: ImageVector) {
     EVALUACIONES("Evaluaciones", Icons.AutoMirrored.Filled.Assignment),
     DOCUMENTOS("Documentos", Icons.Filled.Description),
+    COMUNICADOS("Avisos", Icons.AutoMirrored.Filled.Article),
     PERFIL("Perfil", Icons.Filled.Person)
 }
 
@@ -270,7 +276,7 @@ fun HomeScreen(
             }
         },
         floatingActionButton = {
-            if (tabSeleccionada == HomeTab.EVALUACIONES) {
+            if (tabSeleccionada == HomeTab.EVALUACIONES && cargoUsuario != "Estudiante") {
                 FloatingActionButton(
                     onClick = {
                         context.startActivity(Intent(context, RubricasActivity::class.java))
@@ -296,7 +302,15 @@ fun HomeScreen(
                 when (pestana) {
                     HomeTab.EVALUACIONES -> TabEvaluaciones(
                         nombre = nombreUsuario,
-                        evaluaciones = evaluaciones,
+                        cargo = cargoUsuario,
+                        evaluaciones = if (cargoUsuario.equals("Estudiante", ignoreCase = true)) {
+                            evaluaciones.filter {
+                                it.aspirante.contains(nombreUsuario, ignoreCase = true) ||
+                                        nombreUsuario.contains(it.aspirante, ignoreCase = true)
+                            }
+                        } else {
+                            evaluaciones
+                        },
                         hayConexion = hayConexion,
                         onEvaluacionClick = { evaluacion ->
                             val intent = Intent(context, FichaAspiranteActivity::class.java)
@@ -306,12 +320,14 @@ fun HomeScreen(
                     )
                     HomeTab.DOCUMENTOS -> TabDocumentos(
                         documentos = documentos,
+                        esEstudiante = cargoUsuario.equals("Estudiante", ignoreCase = true),
                         onCargarClick = {
                             launcherDocumento.launch(AlmacenDocumentos.TIPOS_PERMITIDOS)
                         },
                         onVisualizarClick = onVisualizarDocumento,
                         onEliminarClick = onEliminarDocumento
                     )
+                    HomeTab.COMUNICADOS -> ComunicadosScreen()
                     HomeTab.PERFIL -> TabPerfil(
                         nombre = nombreUsuario,
                         correo = correo,
@@ -334,10 +350,12 @@ fun HomeScreen(
 @Composable
 fun TabEvaluaciones(
     nombre: String,
+    cargo: String = "Docente",
     evaluaciones: List<EvaluacionEntity>,
     hayConexion: Boolean,
     onEvaluacionClick: (EvaluacionEntity) -> Unit = {}
 ) {
+    val esEstudiante = cargo.equals("Estudiante", ignoreCase = true)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -354,12 +372,12 @@ fun TabEvaluaciones(
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "Bienvenido, ${if (nombre.isNotEmpty()) nombre else "Docente"}",
+                    text = "Bienvenido, ${if (nombre.isNotEmpty()) nombre else if (esEstudiante) "Estudiante" else "Docente"}",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Escuela de Formación — Sistema de Evaluación Práctica",
+                    text = if (esEstudiante) "Portal del Estudiante — Mis Evaluaciones y Calificaciones" else "Escuela de Formación — Sistema de Evaluación Práctica",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -397,14 +415,14 @@ fun TabEvaluaciones(
         }
 
         Text(
-            text = "Evaluaciones Recientes (${evaluaciones.size})",
+            text = if (esEstudiante) "Mis Evaluaciones (${evaluaciones.size})" else "Evaluaciones Recientes (${evaluaciones.size})",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold
         )
 
         if (evaluaciones.isEmpty()) {
             Text(
-                text = "Aún no hay evaluaciones guardadas. Usa el botón + para evaluar a un aspirante.",
+                text = if (esEstudiante) "Aún no tienes evaluaciones registradas por tus instructores de terreno." else "Aún no hay evaluaciones guardadas. Usa el botón + para evaluar a un aspirante.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -416,6 +434,8 @@ fun TabEvaluaciones(
                 rubrica = evaluacion.rubricaTitulo,
                 calificacion = String.format(Locale.US, "%.2f", evaluacion.nota),
                 estado = if (evaluacion.aprobada) "Aprobado" else "No aprobado",
+                observaciones = evaluacion.observaciones,
+                sincronizado = hayConexion,
                 onClick = { onEvaluacionClick(evaluacion) }
             )
         }
@@ -428,6 +448,8 @@ fun TarjetaEvaluacion(
     rubrica: String,
     calificacion: String,
     estado: String,
+    observaciones: String? = null,
+    sincronizado: Boolean = true,
     onClick: () -> Unit = {}
 ) {
     Card(
@@ -456,10 +478,42 @@ fun TarjetaEvaluacion(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = if (sincronizado) Icons.Filled.CheckCircle else Icons.Filled.Schedule,
+                        contentDescription = null,
+                        modifier = Modifier.size(13.dp),
+                        tint = if (sincronizado) Aprobado else Pendiente
+                    )
+                    Text(
+                        text = if (sincronizado) "Sincronizado con servidor" else "Guardado local en teléfono",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (sincronizado) Aprobado else Pendiente
+                    )
+                }
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "Estado: $estado",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (estado == "Aprobado") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                )
+                if (!observaciones.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Retroalimentación: \"$observaciones\"",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Ver ficha completa y promedio ➜",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Medium
                 )
             }
             Box(
@@ -484,6 +538,7 @@ fun TarjetaEvaluacion(
 @Composable
 fun TabDocumentos(
     documentos: List<DocumentoEntity>,
+    esEstudiante: Boolean = false,
     onCargarClick: () -> Unit,
     onVisualizarClick: (DocumentoEntity) -> Unit,
     onEliminarClick: (DocumentoEntity) -> Unit
@@ -518,19 +573,21 @@ fun TabDocumentos(
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Carga pautas de evaluación y manuales institucionales en formato PDF o Word.",
+                    text = if (esEstudiante) "Revisa las pautas de evaluación y manuales institucionales en formato PDF o Word." else "Carga pautas de evaluación y manuales institucionales en formato PDF o Word.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-                Button(
-                    onClick = onCargarClick,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Icon(Icons.Filled.UploadFile, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Cargar documento (PDF o Word)")
+                if (!esEstudiante) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(
+                        onClick = onCargarClick,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Icon(Icons.Filled.UploadFile, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Cargar documento (PDF o Word)")
+                    }
                 }
             }
         }
@@ -598,12 +655,14 @@ fun TabDocumentos(
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             }
-                            IconButton(onClick = { onEliminarClick(doc) }) {
-                                Icon(
-                                    imageVector = Icons.Filled.Delete,
-                                    contentDescription = "Eliminar",
-                                    tint = MaterialTheme.colorScheme.error
-                                )
+                            if (!esEstudiante) {
+                                IconButton(onClick = { onEliminarClick(doc) }) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Delete,
+                                        contentDescription = "Eliminar",
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                }
                             }
                         }
                     }

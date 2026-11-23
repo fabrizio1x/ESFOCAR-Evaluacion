@@ -23,8 +23,11 @@ class RegisterViewModel(private val repository: UsuarioRepository) : ViewModel()
         private set
     var confirmarContrasena by mutableStateOf("")
         private set
-    var esInstructor by mutableStateOf(false)
+    var cargoSeleccionado by mutableStateOf("Docente")
         private set
+
+    val esInstructor: Boolean
+        get() = cargoSeleccionado == "Instructor"
 
     var errorNombre by mutableStateOf<String?>(null)
         private set
@@ -79,15 +82,23 @@ class RegisterViewModel(private val repository: UsuarioRepository) : ViewModel()
     }
 
     fun onTipoCargoChange(valor: Boolean) {
-        esInstructor = valor
+        cargoSeleccionado = if (valor) "Instructor" else "Docente"
     }
 
     fun seleccionarDocente() {
-        esInstructor = false
+        cargoSeleccionado = "Docente"
     }
 
     fun seleccionarInstructor() {
-        esInstructor = true
+        cargoSeleccionado = "Instructor"
+    }
+
+    fun seleccionarEstudiante() {
+        cargoSeleccionado = "Estudiante"
+    }
+
+    fun seleccionarRol(rol: String) {
+        cargoSeleccionado = rol
     }
 
     suspend fun registrar(): Usuario? {
@@ -107,7 +118,7 @@ class RegisterViewModel(private val repository: UsuarioRepository) : ViewModel()
                 return null
             }
 
-            val cargo = if (esInstructor) "Instructor" else "Docente"
+            val cargo = cargoSeleccionado
             val usuario = Usuario(
                 correo = correo.trim().lowercase(),
                 nombre = "${nombre.trim()} ${apellido.trim()}",

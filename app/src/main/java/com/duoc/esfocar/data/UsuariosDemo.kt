@@ -12,7 +12,8 @@ object UsuariosDemo {
     private val cuentas = listOf(
         CuentaDemo("instructor@esfocar.cl", "Instructor Demo", "instructor123", "Instructor"),
         CuentaDemo("docente@esfocar.cl", "Docente Demo", "docente123", "Docente"),
-        CuentaDemo("evaluador@duocuc.cl", "Evaluador Demo", "evaluador123", "Docente")
+        CuentaDemo("evaluador@duocuc.cl", "Evaluador Demo", "evaluador123", "Docente"),
+        CuentaDemo("alumno@esfocar.cl", "Aspirante González", "alumno123", "Estudiante")
     )
 
     fun entidades(): List<UsuarioEntity> {
