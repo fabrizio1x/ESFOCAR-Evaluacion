@@ -1,0 +1,92 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Guía ESFOCAR</title><style>body{font-family:system-ui,sans-serif;max-width:760px;margin:auto;padding:16px;line-height:1.5}pre{background:#f3f3f3;padding:10px;overflow:auto;border-radius:6px}table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #ccc;padding:6px}code{background:#f3f3f3;padding:1px 4px;border-radius:4px}</style></head><body><h1>Guía de presentación — ESFOCAR (Grupo 15, DSY1105)</h1>
+<p>Duración sugerida: 8–10 min + preguntas. Reparte las partes entre los 3 integrantes.</p>
+<h2>0. Antes de presentar (checklist)</h2>
+<ul>
+<li>[ ] Microservicios arriba con Neon: <code>cd backend</code> y <code>powershell -ExecutionPolicy Bypass -File .\iniciar-neon.ps1</code> (abre 2 ventanas: puertos 8081 y 8082).</li>
+<li>[ ] Probar en el navegador: <code>http://localhost:8081/api/rubricas</code> y <code>http://localhost:8082/api/evaluaciones</code> devuelven JSON.</li>
+<li>[ ] Emulador abierto o teléfono con el APK <code>release/esfocar-release.apk</code> (en teléfono físico, la IP de <code>ServidorConfig.kt</code> debe ser la del PC en el WiFi).</li>
+<li>[ ] Entrar a la consola de Neon (neon.tech) en una pestaña para mostrar las tablas.</li>
+<li>[ ] Cuentas: <code>instructor@esfocar.cl</code> y <code>alumno@esfocar.cl</code>.</li>
+<li>[ ] Plan B: si falla la red, la app funciona en "Modo Terreno" — úsalo como demo, no como fallo.</li>
+</ul>
+<h2>1. Apertura (1 min)</h2>
+<ul>
+<li>Problema: los docentes evalúan prácticas en terreno (patios, tiro, procedimientos) sin buena conexión y con papel.</li>
+<li>Solución: app Android nativa para registrar evaluaciones estandarizadas, que <strong>nunca pierde datos</strong> (Offline-First).</li>
+<li>Stack en una frase: Jetpack Compose + MVVM + Room en el teléfono, microservicios Spring Boot, PostgreSQL en Neon.</li>
+</ul>
+<h2>2. Arquitectura (2 min) — dibujar/mostrar</h2>
+<pre><code>App Android (Compose + MVVM + Room)
+  |-- Retrofit --&gt; ms-rubricas      (8081) --&gt; PostgreSQL Neon
+  |-- Retrofit --&gt; ms-evaluaciones  (8082) --&gt; PostgreSQL Neon
+  `-- Retrofit --&gt; API externa (JSONPlaceholder) -&gt; avisos/comunicados
+</code></pre>
+<p>Puntos a decir:
+- Dos microservicios, cada uno con sus tablas, misma base <code>neondb</code> en la nube.
+- Sin <code>neon.env</code> caen automáticamente a H2 local (respaldo); las pruebas usan H2 en memoria.
+- Las credenciales de Neon están en <code>neon.env</code>, que <strong>no se sube al repositorio</strong>.</p>
+<h2>3. Demo en vivo (4–5 min) — orden recomendado</h2>
+<ol>
+<li><strong>Login/registro</strong>: ingresar como instructor. Mostrar el registro con RadioButton de rol (Docente, Instructor, Estudiante).</li>
+<li><strong>Rúbricas</strong>: lista traída desde ms-rubricas (Procedimientos Policiales, Instrucción Física, Tiro). Mostrar criterios con ponderación que suma 1.0; editar una rúbrica (CRUD).</li>
+<li><strong>Evaluar</strong>: crear una evaluación, poner puntajes por criterio, ver la nota 1.00–7.00 con truncamiento (sin redondeo), escribir retroalimentación, tomar foto de evidencia con la cámara.</li>
+<li><strong>Offline-First</strong> (lo más fuerte): activar modo avión → la barra pasa a 🟠 "Modo Terreno", la evaluación queda ⏳ amarilla (guardada local). Desactivar modo avión → "Sincronizar pendientes" → pasa a ✔️ verde con Snackbar.</li>
+<li><strong>Prueba en Neon</strong>: refrescar la tabla de evaluaciones en la consola de Neon y mostrar el registro nuevo.</li>
+<li><strong>Editar y eliminar</strong> una evaluación desde la app (se refleja en el servidor).</li>
+<li><strong>Avisos/Comunicados</strong>: API externa con los 3 estados (cargando, éxito, error + reintentar).</li>
+<li><strong>Rol estudiante</strong> (<code>alumno@esfocar.cl</code>): solo ve sus notas y retroalimentación; sin botón de evaluar ni eliminar (control de permisos por rol).</li>
+</ol>
+<h2>4. Calidad y entrega (1 min)</h2>
+<ul>
+<li>Pruebas unitarias JUnit (formularios, notas 1.0–7.0, login, registro): 32 pruebas pasando en la app + pruebas de los microservicios con reporte JaCoCo.</li>
+<li>APK firmado con llave propia (<code>esfocar-release.jks</code>, alias <code>esfocar</code>); verificación de firma en <code>release/verificacion-firma.txt</code> (esquema v2).</li>
+<li>Contraseñas con cifrado (<code>CifradoContrasena.kt</code>).</li>
+<li>Trabajo en equipo: tablero Trello y GitHub.</li>
+</ul>
+<h2>5. Cierre (30 s)</h2>
+<p>Resumir: evaluaciones estandarizadas + funciona sin red + sincroniza a la nube + roles. Mencionar mejoras futuras (autenticación en el servidor, reportes por curso, exportar PDF).</p>
+<h2>6. Preguntas probables y respuestas cortas</h2>
+<table>
+<thead>
+<tr>
+<th>Pregunta</th>
+<th>Respuesta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>¿Por qué Offline-First?</td>
+<td>En terreno no hay internet estable; se guarda en Room y se sincroniza después.</td>
+</tr>
+<tr>
+<td>¿Por qué dos microservicios?</td>
+<td>Separar responsabilidades: rúbricas (pautas) y evaluaciones (resultados); cada uno escala y se prueba por separado.</td>
+</tr>
+<tr>
+<td>¿Por qué Neon?</td>
+<td>PostgreSQL gestionado en la nube, gratis para el proyecto; se configura por variables de entorno.</td>
+</tr>
+<tr>
+<td>¿Cómo se calcula la nota?</td>
+<td>Suma ponderada de criterios (pesos suman 1.0), escala 1.0–7.0, truncada a 2 decimales (<code>CalculadoraNotas.kt</code>).</td>
+</tr>
+<tr>
+<td>¿Qué pasa si falla el servidor?</td>
+<td>La app sigue en Modo Terreno y deja las evaluaciones pendientes.</td>
+</tr>
+<tr>
+<td>¿Cómo evitan perder datos?</td>
+<td>Primero se guarda local; solo se marca sincronizada tras respuesta exitosa del servidor.</td>
+</tr>
+<tr>
+<td>¿Dónde se guardan las claves?</td>
+<td><code>neon.env</code> (fuera del repo) y llave de firma en <code>app/esfocar-release.jks</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2>7. Reparto sugerido</h2>
+<ul>
+<li>Integrante 1: apertura + arquitectura + Neon/backend.</li>
+<li>Integrante 2: demo de la app (login, rúbricas, evaluar, offline).</li>
+<li>Integrante 3: pruebas, APK firmado, roles, cierre y preguntas.</li>
+</ul></body></html>
