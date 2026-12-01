@@ -28,7 +28,7 @@ La solución está diseñada con enfoque Offline-First, permitiendo operar con n
 * Retroalimentación Pedagógica: Registro de observaciones cualitativas para el estudiante.
 * Persistencia Local: Almacenamiento seguro en base de datos local (SQLite / Room) para trabajo en terreno.
 * Recursos Nativos: Captura de evidencia mediante la cámara del dispositivo y verificación del estado de conexión de red.
-* Microservicios propios (Spring Boot): rúbricas y evaluaciones con base de datos H2 y CRUD completo.
+* Microservicios propios (Spring Boot): rúbricas y evaluaciones con base de datos PostgreSQL en Neon (H2 local como respaldo) y CRUD completo.
 * Sincronización: las evaluaciones se guardan primero en el teléfono y se envían al servidor cuando hay red. Se pueden editar (retroalimentación) y eliminar desde la app.
 * API externa (Retrofit): avisos y comunicados institucionales en la pestaña "Avisos".
 
@@ -38,8 +38,8 @@ La solución está diseñada con enfoque Offline-First, permitiendo operar con n
 
 ```
 App Android (Compose + MVVM + Room)
-   |-- Retrofit --> ms-rubricas       (Spring Boot, puerto 8081, H2)
-   |-- Retrofit --> ms-evaluaciones   (Spring Boot, puerto 8082, H2)
+   |-- Retrofit --> ms-rubricas       (Spring Boot, puerto 8081, PostgreSQL en Neon (H2 local como respaldo))
+   |-- Retrofit --> ms-evaluaciones   (Spring Boot, puerto 8082, PostgreSQL en Neon (H2 local como respaldo))
    `-- Retrofit --> API externa de comunicados (JSONPlaceholder)
 ```
 
@@ -79,6 +79,19 @@ Base: `https://jsonplaceholder.typicode.com/`
 | DELETE | `/api/evaluaciones/{id}` | Elimina una evaluación |
 
 Cada microservicio tiene su consola de base de datos en `http://localhost:<puerto>/h2-console` (JDBC URL `jdbc:h2:file:./data/rubricas` o `jdbc:h2:file:./data/evaluaciones`, usuario `sa`, sin contraseña).
+
+### Base de datos en la nube (Neon)
+
+Los microservicios usan una base de datos PostgreSQL en Neon (en la nube). Ambos comparten la misma base `neondb`, cada uno con sus propias tablas.
+
+1. Copiar `backend/neon.env.example` como `backend/neon.env`.
+2. Completar `backend/neon.env` con los datos de conexión de Neon:
+   * `DB_URL`: la cadena de conexión en formato JDBC, `jdbc:postgresql://HOST/neondb?sslmode=require` (sin usuario ni contraseña dentro).
+   * `DB_USER`: el usuario de Neon.
+   * `DB_PASSWORD`: la contraseña de Neon.
+3. Ejecutar `backend/iniciar-neon.ps1` (por ejemplo `powershell -ExecutionPolicy Bypass -File .\iniciar-neon.ps1` desde la carpeta `backend`). Se abre una ventana por cada microservicio.
+
+El archivo `neon.env` no se sube al repositorio. Si no existe `neon.env` (o no están definidas esas variables), los microservicios usan H2 local como antes. Las pruebas siempre usan H2 en memoria.
 
 ---
 
