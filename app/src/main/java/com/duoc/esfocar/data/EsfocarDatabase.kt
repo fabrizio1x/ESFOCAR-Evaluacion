@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [EvaluacionEntity::class, UsuarioEntity::class, DocumentoEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class EsfocarDatabase : RoomDatabase() {
@@ -56,6 +56,12 @@ abstract class EsfocarDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRACION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `evaluaciones` ADD COLUMN `remoteId` INTEGER")
+            }
+        }
+
         val CUENTAS_DEMO = object : RoomDatabase.Callback() {
             override fun onOpen(db: SupportSQLiteDatabase) {
                 UsuariosDemo.entidades().forEach { usuario ->
@@ -78,7 +84,7 @@ abstract class EsfocarDatabase : RoomDatabase() {
                     EsfocarDatabase::class.java,
                     "esfocar.db"
                 )
-                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
+                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5)
                     .addCallback(CUENTAS_DEMO)
                     .build()
                     .also { instancia = it }

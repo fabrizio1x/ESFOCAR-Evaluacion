@@ -18,7 +18,7 @@ captures/
 .navigation/
 
 # Keystores / signing
-*.jks
+# La llave academica app/esfocar-release.jks si se versiona (lo pide el encargo)
 *.keystore
 
 # Native build
@@ -35,3 +35,6 @@ desktop.ini
 
 # Logs
 *.log
+
+# El APK firmado de entrega si se versiona
+!release/*.apk

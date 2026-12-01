@@ -1,0 +1,34 @@
+== apksigner verify --verbose --print-certs release/esfocar-release.apk
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=ESFOCAR Grupo 15, OU=DSY1105, O=Duoc UC, L=Santiago, C=CL
+Signer #1 certificate SHA-256 digest: 582c7c4d054834fcdf4e66c75098c1d6499cc73c5213b402994295c2bb7b2efe
+Signer #1 certificate SHA-1 digest: 69c5f951f2bee79e96eaf6d048e9519488829e38
+Signer #1 certificate MD5 digest: cbd2a2a9dfbd5a6b38703eddc3624b4b
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: 8b4ced05d1c57f26a2601ad2f743bca0b691391e7093d5620a8552098933546c
+Signer #1 public key SHA-1 digest: 084b9b3b70523c2be5482563123f1f867b25eb0a
+Signer #1 public key MD5 digest: 15faf97f57b65a1f9e1ed15c4bd4180a
+
+== keytool -list -v -keystore app/esfocar-release.jks
+Tipo de Almacén de Claves: PKCS12
+Proveedor de Almacén de Claves: SUN
+
+Su almacén de claves contiene 1 entrada
+
+Nombre de Alias: esfocar
+Fecha de Creación: Nov 30, 2026
+Tipo de Entrada: PrivateKeyEntry
+Longitud de la Cadena de Certificado: 1
+Certificado[1]:
+Propietario: CN=ESFOCAR Grupo 15, OU=DSY1105, O=Duoc UC, L=Santiago, C=CL
+Emisor: CN=ESFOCAR Grupo 15, OU=DSY1105, O=Duoc UC, L=Santiago, C=CL
+Número de serie: 7e589e5054715c07
+Válido desde: Mon Nov 30 21:03:10 CLST 2026 hasta: Fri Apr 17 20:03:10 CLT 2054

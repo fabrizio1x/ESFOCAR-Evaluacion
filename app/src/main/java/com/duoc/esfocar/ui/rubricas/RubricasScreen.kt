@@ -50,6 +50,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.LaunchedEffect
+import com.duoc.esfocar.data.api.MicroserviciosClient
+import com.duoc.esfocar.repository.RubricasServidorRepository
 import com.duoc.esfocar.ui.theme.AppEsfocar_Grupo15Theme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,11 +66,22 @@ fun RubricasScreen(
             addAll(RubricasDemoData.obtenerRubricasBase())
         }
     }
+    var origenServidor by remember { mutableStateOf(false) }
+
+    // Se intenta traer las rúbricas oficiales del microservicio; sin red se usan las locales.
+    LaunchedEffect(Unit) {
+        val remotas = RubricasServidorRepository(MicroserviciosClient.rubricas).obtener()
+        if (!remotas.isNullOrEmpty()) {
+            rubricas.clear()
+            rubricas.addAll(remotas)
+            origenServidor = true
+        }
+    }
 
     var categoriaSeleccionada by rememberSaveable { mutableStateOf("Todas") }
     var rubricaAEditar by remember { mutableStateOf<RubricaItem?>(null) }
 
-    val categorias = listOf("Todas", "Tránsito", "Seguridad", "Operativo")
+    val categorias = listOf("Todas") + rubricas.map { it.categoria }.distinct()
 
     val rubricasFiltradas = if (categoriaSeleccionada == "Todas") {
         rubricas

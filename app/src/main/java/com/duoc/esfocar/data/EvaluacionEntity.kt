@@ -14,8 +14,12 @@ data class EvaluacionEntity(
     val nota: Double,
     val observaciones: String,
     val fotoRuta: String? = null,
-    val fecha: Long = System.currentTimeMillis()
+    val fecha: Long = System.currentTimeMillis(),
+    val remoteId: Long? = null
 ) {
+    val sincronizada: Boolean
+        get() = remoteId != null
+
     val aprobada: Boolean
         get() = nota >= EscalaNotas.NOTA_APROBACION
 }

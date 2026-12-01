@@ -20,8 +20,22 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Llave de firma del APK. Es una llave académica del proyecto, por eso va en el repositorio.
+    signingConfigs {
+        create("release") {
+            storeFile = file("esfocar-release.jks")
+            storePassword = "esfocar2026"
+            keyAlias = "esfocar"
+            keyPassword = "esfocar2026"
+        }
+    }
+
     buildTypes {
+        debug {
+            enableUnitTestCoverage = true
+        }
         release {
+            signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = false
             }

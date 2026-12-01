@@ -128,6 +128,13 @@ class HomeActivity : ComponentActivity() {
             val evaluaciones by evaluacionesViewModel.evaluaciones.collectAsState(initial = emptyList())
             val hayConexion by evaluacionesViewModel.hayConexion.collectAsState(initial = true)
             val documentos by documentosViewModel.documentos.collectAsState(initial = emptyList())
+            val mensajeServidor = evaluacionesViewModel.mensaje
+            androidx.compose.runtime.LaunchedEffect(mensajeServidor) {
+                mensajeServidor?.let {
+                    Toast.makeText(this@HomeActivity, it, Toast.LENGTH_LONG).show()
+                    evaluacionesViewModel.mensajeMostrado()
+                }
+            }
 
             AppEsfocar_Grupo15Theme {
                 HomeScreen(
@@ -137,6 +144,10 @@ class HomeActivity : ComponentActivity() {
                     evaluaciones = evaluaciones,
                     hayConexion = hayConexion,
                     documentos = documentos,
+                    sincronizando = evaluacionesViewModel.sincronizando,
+                    onSincronizar = { evaluacionesViewModel.sincronizar() },
+                    onEditarEvaluacion = { evaluacion, texto -> evaluacionesViewModel.editarObservaciones(evaluacion, texto) },
+                    onEliminarEvaluacion = { evaluacion -> evaluacionesViewModel.eliminar(evaluacion) },
                     onCargarDocumento = { uri ->
                         documentosViewModel.cargar(uri) { mensaje ->
                             Toast.makeText(this, mensaje, Toast.LENGTH_SHORT).show()
@@ -178,6 +189,10 @@ fun HomeScreen(
     evaluaciones: List<EvaluacionEntity> = emptyList(),
     hayConexion: Boolean = true,
     documentos: List<DocumentoEntity> = emptyList(),
+    sincronizando: Boolean = false,
+    onSincronizar: () -> Unit = {},
+    onEditarEvaluacion: (EvaluacionEntity, String) -> Unit = { _, _ -> },
+    onEliminarEvaluacion: (EvaluacionEntity) -> Unit = {},
     onCargarDocumento: (Uri) -> Unit = {},
     onVisualizarDocumento: (DocumentoEntity) -> Unit = {},
     onEliminarDocumento: (DocumentoEntity) -> Unit = {},
@@ -312,6 +327,10 @@ fun HomeScreen(
                             evaluaciones
                         },
                         hayConexion = hayConexion,
+                        sincronizando = sincronizando,
+                        onSincronizar = onSincronizar,
+                        onEditar = if (cargoUsuario.equals("Estudiante", ignoreCase = true)) null else onEditarEvaluacion,
+                        onEliminar = if (cargoUsuario.equals("Estudiante", ignoreCase = true)) null else onEliminarEvaluacion,
                         onEvaluacionClick = { evaluacion ->
                             val intent = Intent(context, FichaAspiranteActivity::class.java)
                             intent.putExtra(FichaAspiranteActivity.EXTRA_ASPIRANTE, evaluacion.aspirante)
@@ -353,9 +372,57 @@ fun TabEvaluaciones(
     cargo: String = "Docente",
     evaluaciones: List<EvaluacionEntity>,
     hayConexion: Boolean,
+    sincronizando: Boolean = false,
+    onSincronizar: () -> Unit = {},
+    onEditar: ((EvaluacionEntity, String) -> Unit)? = null,
+    onEliminar: ((EvaluacionEntity) -> Unit)? = null,
     onEvaluacionClick: (EvaluacionEntity) -> Unit = {}
 ) {
     val esEstudiante = cargo.equals("Estudiante", ignoreCase = true)
+    var evaluacionAEditar by remember { mutableStateOf<EvaluacionEntity?>(null) }
+    var textoEdicion by remember { mutableStateOf("") }
+    var evaluacionAEliminar by remember { mutableStateOf<EvaluacionEntity?>(null) }
+
+    evaluacionAEditar?.let { evaluacion ->
+        AlertDialog(
+            onDismissRequest = { evaluacionAEditar = null },
+            title = { Text("Editar retroalimentación") },
+            text = {
+                OutlinedTextField(
+                    value = textoEdicion,
+                    onValueChange = { textoEdicion = it },
+                    label = { Text("Retroalimentación pedagógica") },
+                    minLines = 3
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onEditar?.invoke(evaluacion, textoEdicion)
+                    evaluacionAEditar = null
+                }) { Text("Guardar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { evaluacionAEditar = null }) { Text("Cancelar") }
+            }
+        )
+    }
+
+    evaluacionAEliminar?.let { evaluacion ->
+        AlertDialog(
+            onDismissRequest = { evaluacionAEliminar = null },
+            title = { Text("Eliminar evaluación") },
+            text = { Text("Se eliminará la evaluación de ${evaluacion.aspirante}. Esta acción no se puede deshacer.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onEliminar?.invoke(evaluacion)
+                    evaluacionAEliminar = null
+                }) { Text("Eliminar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { evaluacionAEliminar = null }) { Text("Cancelar") }
+            }
+        )
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -414,11 +481,20 @@ fun TabEvaluaciones(
             }
         }
 
-        Text(
-            text = if (esEstudiante) "Mis Evaluaciones (${evaluaciones.size})" else "Evaluaciones Recientes (${evaluaciones.size})",
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = if (esEstudiante) "Mis Evaluaciones (${evaluaciones.size})" else "Evaluaciones Recientes (${evaluaciones.size})",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            TextButton(onClick = onSincronizar, enabled = !sincronizando) {
+                Text(if (sincronizando) "Sincronizando..." else "Sincronizar ahora")
+            }
+        }
 
         if (evaluaciones.isEmpty()) {
             Text(
@@ -435,7 +511,9 @@ fun TabEvaluaciones(
                 calificacion = String.format(Locale.US, "%.2f", evaluacion.nota),
                 estado = if (evaluacion.aprobada) "Aprobado" else "No aprobado",
                 observaciones = evaluacion.observaciones,
-                sincronizado = hayConexion,
+                sincronizado = evaluacion.sincronizada,
+                onEditar = onEditar?.let { { textoEdicion = evaluacion.observaciones; evaluacionAEditar = evaluacion } },
+                onEliminar = onEliminar?.let { { evaluacionAEliminar = evaluacion } },
                 onClick = { onEvaluacionClick(evaluacion) }
             )
         }
@@ -450,6 +528,8 @@ fun TarjetaEvaluacion(
     estado: String,
     observaciones: String? = null,
     sincronizado: Boolean = true,
+    onEditar: (() -> Unit)? = null,
+    onEliminar: (() -> Unit)? = null,
     onClick: () -> Unit = {}
 ) {
     Card(
@@ -489,7 +569,7 @@ fun TarjetaEvaluacion(
                         tint = if (sincronizado) Aprobado else Pendiente
                     )
                     Text(
-                        text = if (sincronizado) "Sincronizado con servidor" else "Guardado local en teléfono",
+                        text = if (sincronizado) "Sincronizado con servidor" else "Pendiente de sincronizar",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (sincronizado) Aprobado else Pendiente
                     )
@@ -516,20 +596,39 @@ fun TarjetaEvaluacion(
                     fontWeight = FontWeight.Medium
                 )
             }
-            Box(
-                modifier = Modifier
-                    .background(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(8.dp)
+            Column(horizontalAlignment = Alignment.End) {
+                Box(
+                    modifier = Modifier
+                        .background(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = calificacion,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 14.sp
                     )
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = calificacion,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontSize = 14.sp
-                )
+                }
+                Row {
+                    if (onEditar != null) {
+                        IconButton(onClick = onEditar) {
+                            Icon(Icons.Filled.Edit, contentDescription = "Editar retroalimentación", modifier = Modifier.size(18.dp))
+                        }
+                    }
+                    if (onEliminar != null) {
+                        IconButton(onClick = onEliminar) {
+                            Icon(
+                                Icons.Filled.Delete,
+                                contentDescription = "Eliminar evaluación",
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
             }
         }
     }
